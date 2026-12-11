@@ -1,0 +1,24 @@
+{
+  "name": "learn-mcp",
+  "version": "1.0.0",
+  "description": "<picture>   <source media=\"(prefers-color-scheme: dark)\" srcset=\"assets/hero-dark.png\">   <source media=\"(prefers-color-scheme: light)\" srcset=\"assets/hero-light.png\">   <img src=\"assets/hero-light.png\" alt=\"Build and Sell MCP Apps, the CCDV-F Bootcamp Part I: Claude and ChatGPT connect to your multi-tenant MCP server on Cloudflare Workers, backed by Neon with row-level security, pgvector, Durable Objects, Queues and Workflows\" width=\"100%\"> </picture>",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/metachemist/learn-mcp.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/metachemist/learn-mcp/issues"
+  },
+  "homepage": "https://github.com/metachemist/learn-mcp#readme"
+}
