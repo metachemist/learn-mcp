@@ -33,7 +33,9 @@ Inspect with: `npx @modelcontextprotocol/inspector --cli <url>/mcp --transport h
 - ChatGPT: added from chatgpt.com/plugins with **No authentication** on a free plan.
 
 ## Reflection
-<!-- Write these three lines yourself, in your own words. They are part of the grade. -->
 - What I learned:
+I learned how to implement a minimal remote MCP server using Cloudflare Workers, including setting up read-only tools and handling concurrent requests.
 - What was hard and how I got past it:
+Making sure ChatGPT could connect to the server was tricky. I had to ensure that the server was properly deployed, and when I ask the model to call a tool, I had to make sure the LLM was using tool call, not just using web search feature to tell me the time.
 - What I will learn next on my own:
+I will learn how to make simple MCP server more complex as we proceed further.
