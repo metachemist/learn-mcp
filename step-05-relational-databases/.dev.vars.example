@@ -1,0 +1,7 @@
+# Copy this file to .dev.vars (git-ignored) and fill in real values. Never commit .dev.vars.
+
+# Signs cookies and encrypts the token-signing keys. Generate one with: openssl rand -base64 32
+BETTER_AUTH_SECRET=replace-with-a-long-random-value
+
+# This server's public origin, with no path and no trailing slash. Locally, the address `npm run dev` prints.
+BETTER_AUTH_URL=http://localhost:5173
