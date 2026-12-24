@@ -1,16 +1,14 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import type { NoteStore, StoredNote } from "./note-store.ts";
 
 // Tool names, descriptions and schemas are prompts: the model reads them to decide what to call.
 // So each description says what the tool does AND when to use it, and the names use the words a
 // sales rep would say ("list my notes", "save a note").
 //
-// Notes live in Workers KV (the NOTES binding), never in the Worker's memory, because Cloudflare may
-// answer the next call from a different copy of the Worker. Keys are `note:<id>`. Step 04 will make
-// them per-user; no user or company ID is ever taken from tool input.
-
-export const KEY_PREFIX = "note:";
-export const keyFor = (id: string) => `${KEY_PREFIX}${id}`;
+// Notes live in Workers KV, never in the Worker's memory, because Cloudflare may answer the next call
+// from a different copy of the Worker. The tools get a store that holds only the caller's own notes
+// (note-store.ts), and no user or company ID is ever taken from tool input.
 
 const noteId = z
 	.uuid("id must be a note id exactly as returned by list_notes or create_note")
@@ -23,7 +21,6 @@ const noteSummary = z.object({
 });
 
 const noteFull = noteSummary.extend({ body: z.string() });
-export type StoredNote = z.infer<typeof noteFull>;
 
 const listInput = z.object({
 	limit: z.number().int().min(1).max(50).default(20).describe("How many notes to return, 1 to 50. Default 20."),
@@ -51,41 +48,30 @@ const problem = (text: string) => ({ isError: true as const, content: [{ type: "
 
 /**
  * Registers the four notes tools on a fresh server. Called once per request.
- * onNotesChanged runs after a note is created or deleted, so the server can tell clients that the
- * resource list changed.
+ * Step 03 also announced "the resource list changed" after each write. That notice goes to every
+ * connected client, whoever they are, so with private notes it would show strangers when someone is
+ * active. Clients read the list again anyway.
  */
-export function registerNotesTools(server: McpServer, kv: KVNamespace, onNotesChanged: () => void = () => {}): void {
+export function registerNotesTools(server: McpServer, store: NoteStore): void {
 	server.registerTool(
 		"list_notes",
 		{
 			title: "List notes",
 			description:
-				"List the saved account notes, newest first, with only their id, title and date (not the full text). Use this when the user asks what notes exist, or to find a note's id before reading or deleting it. Use get_note to read one note in full.",
+				"List the user's own saved account notes, newest first, with only their id, title and date (not the full text). Use this when the user asks what notes exist, or to find a note's id before reading or deleting it. Use get_note to read one note in full.",
 			inputSchema: listInput,
 			outputSchema: listOutput,
 			annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
 		},
 		async ({ limit, cursor }) => {
-			// Metadata holds the title and date, so listing never has to read every note's full text.
-			const page = await kv.list<{ title: string; createdAt: string }>({
-				prefix: KEY_PREFIX,
-				limit,
-				cursor,
-			});
-			const notes = page.keys
-				.map((key) => ({
-					id: key.name.slice(KEY_PREFIX.length),
-					title: key.metadata?.title ?? "(untitled)",
-					createdAt: key.metadata?.createdAt ?? "",
-				}))
-				.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-			const output = { notes, ...(page.list_complete ? {} : { nextCursor: page.cursor }) };
+			const page = await store.list(limit, cursor);
+			const { notes } = page;
 			const summary = notes.length
 				? notes.map((n) => `${n.id}: ${n.title}`).join("\n")
 				: "There are no notes yet. Use create_note to save one.";
 			return {
-				content: [{ type: "text", text: page.list_complete ? summary : `${summary}\n(more notes: pass nextCursor)` }],
-				structuredContent: output,
+				content: [{ type: "text", text: page.nextCursor ? `${summary}\n(more notes: pass nextCursor)` : summary }],
+				structuredContent: page,
 			};
 		},
 	);
@@ -101,7 +87,7 @@ export function registerNotesTools(server: McpServer, kv: KVNamespace, onNotesCh
 			annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
 		},
 		async ({ id }) => {
-			const note = await kv.get<StoredNote>(keyFor(id), "json");
+			const note = await store.get(id);
 			if (!note) return problem(`No note with id ${id}. Call list_notes to see the ids that exist.`);
 			return { content: [{ type: "text", text: `${note.title}\n\n${note.body}` }], structuredContent: note };
 		},
@@ -119,10 +105,7 @@ export function registerNotesTools(server: McpServer, kv: KVNamespace, onNotesCh
 		},
 		async ({ title, body }) => {
 			const note: StoredNote = { id: crypto.randomUUID(), title, body, createdAt: new Date().toISOString() };
-			await kv.put(keyFor(note.id), JSON.stringify(note), {
-				metadata: { title: note.title, createdAt: note.createdAt },
-			});
-			onNotesChanged();
+			await store.save(note);
 			const summary = { id: note.id, title: note.title, createdAt: note.createdAt };
 			return { content: [{ type: "text", text: `Saved note "${note.title}" with id ${note.id}.` }], structuredContent: summary };
 		},
@@ -141,10 +124,9 @@ export function registerNotesTools(server: McpServer, kv: KVNamespace, onNotesCh
 		},
 		async ({ id }) => {
 			// KV deletes are silent when the key is missing, so check first to give the model a clear error.
-			const existing = await kv.get(keyFor(id));
+			const existing = await store.get(id);
 			if (existing === null) return problem(`No note with id ${id}, so nothing was deleted. Call list_notes to see the ids that exist.`);
-			await kv.delete(keyFor(id));
-			onNotesChanged();
+			await store.delete(id);
 			return { content: [{ type: "text", text: `Deleted note ${id}.` }], structuredContent: { deleted: true as const, id } };
 		},
 	);

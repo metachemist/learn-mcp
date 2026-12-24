@@ -1,5 +1,6 @@
 import { exports } from "cloudflare:workers";
-import { describe, expect, it } from "vite-plus/test";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
+import { migrate, post, signUp } from "./sign-in.ts";
 
 // These tests run in the Workers runtime and call the Worker the way an MCP client does:
 // one JSON-RPC message per HTTP request, no handshake, no session.
@@ -11,14 +12,14 @@ type ToolResult = {
 };
 type ToolInfo = { name: string; description: string; annotations?: Record<string, boolean> };
 
-let nextId = 1;
+let accessToken = "";
+beforeAll(async () => {
+	await migrate();
+	accessToken = (await signUp("notes@example.com")).access_token;
+});
 
 async function rpc<T>(method: string, params: Record<string, unknown>): Promise<T> {
-	const response = await exports.default.fetch("https://example.com/mcp", {
-		method: "POST",
-		headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
-		body: JSON.stringify({ jsonrpc: "2.0", id: nextId++, method, params }),
-	});
+	const response = await post(method, params, accessToken);
 	expect(response.status).toBe(200);
 	const body = await response.text();
 	// The reply is plain JSON or one server-sent event; read the JSON-RPC message from either.
@@ -36,9 +37,9 @@ async function createNote(title: string, body: string): Promise<string> {
 }
 
 describe("tool design", () => {
-	it("lists the four notes tools, each with a real description and honest annotations", async () => {
+	it("lists the notes and member tools, each with a real description and honest annotations", async () => {
 		const { tools } = await rpc<{ tools: ToolInfo[] }>("tools/list", {});
-		expect(tools.map((t) => t.name).sort()).toEqual(["create_note", "delete_note", "get_note", "list_notes"]);
+		expect(tools.map((t) => t.name).sort()).toEqual(["create_note", "delete_note", "get_note", "list_company_members", "list_notes"]);
 		for (const tool of tools) expect(tool.description.length).toBeGreaterThan(40);
 
 		const byName = Object.fromEntries(tools.map((t) => [t.name, t.annotations]));

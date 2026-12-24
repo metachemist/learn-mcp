@@ -1,16 +1,16 @@
-import { exports } from "cloudflare:workers";
-import { describe, expect, it } from "vite-plus/test";
+import { beforeAll, describe, expect, it } from "vite-plus/test";
+import { migrate, post, signUp } from "./sign-in.ts";
 
 // Integration tests: they go through MCP the way a client does, not through the handler functions.
 
-let nextId = 1000;
+let accessToken = "";
+beforeAll(async () => {
+	await migrate();
+	accessToken = (await signUp("resources@example.com")).access_token;
+});
 
 async function send(method: string, params: Record<string, unknown>) {
-	const response = await exports.default.fetch("https://example.com/mcp", {
-		method: "POST",
-		headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
-		body: JSON.stringify({ jsonrpc: "2.0", id: nextId++, method, params }),
-	});
+	const response = await post(method, params, accessToken);
 	expect(response.status).toBe(200);
 	const body = await response.text();
 	const json = body.startsWith("{") ? body : (body.split("\n").find((line) => line.startsWith("data:")) ?? "").slice(5);

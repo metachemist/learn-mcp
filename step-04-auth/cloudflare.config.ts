@@ -13,6 +13,12 @@ export default defineConfig({
 			// Notes live in Workers KV, never in the Worker's memory: any copy of the Worker can answer the
 			// next call. This namespace belongs to step 04 alone (a resource ID, not a secret).
 			NOTES: bindings.kv({ id: "2adffa4d6e7b4d3782a6a9cebc7ff64e" }),
+			// Better Auth's database: users, sessions, companies and OAuth clients. Auth data only;
+			// business data goes to Neon from step 05. The ID is a resource ID, not a secret.
+			AUTH_DB: bindings.d1({ id: "49c495b5-4d86-4212-81f0-c6ec8602d6bf", name: "learn-mcp-step-04-auth" }),
+			// Only the names are here. Values live in .dev.vars locally and as Worker secrets when deployed.
+			BETTER_AUTH_SECRET: bindings.secret(),
+			BETTER_AUTH_URL: bindings.secret(),
 		},
 	},
 });
