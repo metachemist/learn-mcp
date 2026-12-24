@@ -10,12 +10,18 @@
 		"check": "cf workers types && vp check",
 		"format": "vp fmt",
 		"test": "vp test",
-		"typecheck": "cf workers types && vp check --no-fmt --no-lint"
+		"typecheck": "cf workers types && vp check --no-fmt --no-lint",
+		"db:migrate:dev": "node --env-file=.env.dev db/migrate.ts",
+		"db:migrate:prod": "node --env-file=.env.step-05 db/migrate.ts",
+		"db:reader:dev": "node --env-file=.env.dev db/reader.ts .dev.vars",
+		"db:reader:prod": "node --env-file=.env.step-05 db/reader.ts .env.step-05",
+		"db:anomalies": "node --env-file=.env.dev db/anomalies.ts"
 	},
 	"devDependencies": {
 		"@cloudflare/vite-plugin": "^2.0.0",
 		"@cloudflare/vitest-plugin": "^1.8.3",
 		"@types/node": "26.6.12",
+		"@types/pg": "8.23.1",
 		"auth": "1.7.31",
 		"cf": "^1.1.0",
 		"typescript": "^7.0.2",
@@ -37,6 +43,7 @@
 		"@modelcontextprotocol/server": "2.4.0",
 		"agents": "^0.36.0",
 		"better-auth": "1.7.31",
+		"pg": "8.23.1",
 		"zod": "^4.6.7"
 	}
 }

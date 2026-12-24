@@ -5,3 +5,6 @@ BETTER_AUTH_SECRET=replace-with-a-long-random-value
 
 # This server's public origin, with no path and no trailing slash. Locally, the address `npm run dev` prints.
 BETTER_AUTH_URL=http://localhost:5173
+
+# The read-only database login (app_reader). `npm run db:reader:dev` writes this line for you.
+DATABASE_URL=postgresql://app_reader:password@ep-example-pooler.region.aws.neon.tech/neondb?sslmode=verify-full

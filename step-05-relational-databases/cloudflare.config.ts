@@ -20,6 +20,8 @@ export default defineConfig({
 			// Only the names are here. Values live in .dev.vars locally and as Worker secrets when deployed.
 			BETTER_AUTH_SECRET: bindings.secret(),
 			BETTER_AUTH_URL: bindings.secret(),
+			// Neon, as the read-only app_reader role. The owner's login stays on your machine.
+			DATABASE_URL: bindings.secret(),
 		},
 	},
 });
