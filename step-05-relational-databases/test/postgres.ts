@@ -8,7 +8,7 @@ import { runMigrations } from "../db/run-migrations.ts";
 
 export const TEST_PORT = Number(process.env.TEST_PG_PORT ?? 55432);
 const CONTAINER = `learn-mcp-step-05-test-${TEST_PORT}`;
-const OWNER_URL = `postgresql://postgres:test-only@127.0.0.1:${TEST_PORT}/postgres`;
+export const OWNER_URL = `postgresql://postgres:test-only@127.0.0.1:${TEST_PORT}/postgres`;
 export const READER_URL = `postgresql://app_reader:test-only@127.0.0.1:${TEST_PORT}/postgres`;
 
 const docker = (...args: string[]) => promisify(execFile)("docker", args);

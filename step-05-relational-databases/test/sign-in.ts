@@ -9,6 +9,8 @@ import { expect, inject, vi } from "vite-plus/test";
 declare module "vitest" {
 	interface ProvidedContext {
 		migrations: D1Migration[];
+		/** The test database's owner, for checking tables the server can't read. */
+		ownerUrl: string;
 	}
 }
 

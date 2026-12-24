@@ -1,5 +1,8 @@
 import { env } from "cloudflare:workers";
-import { beforeAll, describe, expect, it } from "vite-plus/test";
+import { beforeAll, describe, expect, inject, it } from "vite-plus/test";
+import { copyDemoTo } from "../db/copy-demo.ts";
+import { withDb } from "../src/db.ts";
+import { QUESTION_NAMES } from "../src/questions.ts";
 import { member, migrate, post, signUp } from "./sign-in.ts";
 
 // Who may see what. Every check goes through /mcp with a token from the real sign-in flow.
@@ -21,7 +24,6 @@ let amna = "";
 let bilal = "";
 let amnaRow: Person;
 let bilalRow: Person;
-let amnaNote = "";
 
 beforeAll(async () => {
 	await migrate();
@@ -29,36 +31,45 @@ beforeAll(async () => {
 	bilal = (await signUp("bilal@example.com", "Bilal")).access_token;
 	amnaRow = (await member("amna@example.com").first<Person>()) as Person;
 	bilalRow = (await member("bilal@example.com").first<Person>()) as Person;
-	const saved = await call(amna, "create_note", { title: "Amna's secret", body: "Margin is 12 percent." });
-	amnaNote = saved.structuredContent?.id as string;
+	// Amna's company has the sample sales. Bilal's has one customer and one order of its own.
+	await withDb(inject("ownerUrl"), async (db) => {
+		await copyDemoTo(db, amnaRow.orgId);
+		const org = [bilalRow.orgId];
+		await db.query("insert into customers values ($1, 1, 'Bilal Only Shop', 'shop@bilal.example', 'Gwadar')", org);
+		await db.query("insert into categories values ($1, 1, 'Tools')", org);
+		await db.query("insert into products values ($1, 1, 1, 'Hammer', 10)", org);
+		await db.query("insert into orders values ($1, 1, 'SO-1001', 1, '2026-11-15')", org);
+		await db.query("insert into order_items values ($1, 1, 1, 3, 10)", org);
+	});
 });
 
-describe("private notes", () => {
-	it("stores a note under the company and user from the token", async () => {
-		expect(await env.NOTES.get(`org:${amnaRow.orgId}:user:${amnaRow.userId}:note:${amnaNote}`)).toContain("Margin is 12 percent.");
+describe("each company's sales", () => {
+	it.each(QUESTION_NAMES)("%s never mixes two companies", async (question) => {
+		const [hers, his] = await Promise.all([amna, bilal].map((who) => call(who, "answer_business_question", { question, limit: 50 })));
+		expect(hers?.isError).toBeUndefined();
+		expect(his?.isError).toBeUndefined();
+		expect(JSON.stringify(hers)).not.toMatch(/Bilal Only Shop|Hammer|Gwadar|Tools/);
+		expect(JSON.stringify(his)).not.toMatch(/Blue Harbor|Basmati|Karachi|Grains/);
 	});
 
-	it("another user can't read, delete or list it, even with the exact id", async () => {
-		const read = await call(bilal, "get_note", { id: amnaNote });
-		expect(read.isError).toBe(true);
-		expect(JSON.stringify(read)).not.toContain("Margin");
-		expect((await call(bilal, "delete_note", { id: amnaNote })).isError).toBe(true);
-		expect((await call(bilal, "list_notes")).structuredContent).toEqual({ notes: [] });
-
-		// Still there for its owner.
-		expect((await call(amna, "get_note", { id: amnaNote })).structuredContent).toMatchObject({ title: "Amna's secret" });
+	it("counts only the caller's own order", async () => {
+		const result = await call(bilal, "answer_business_question", { question: "monthly_revenue" });
+		expect(result.structuredContent?.rows).toEqual([{ month: "2026-11", revenue: 30, orders: 1, units: 3 }]);
 	});
 
-	it("another user can't reach it as a resource either", async () => {
-		expect((await send(bilal, "resources/read", { uri: `note://${amnaNote}` })).error).toBeDefined();
-		expect((await send<{ resources: unknown[] }>(bilal, "resources/list")).result?.resources).toEqual([]);
+	it("ignores a company id slipped into the arguments", async () => {
+		for (const name of ["answer_business_question", "describe_schema", "compare_designs"]) {
+			const result = await call(bilal, name, { question: "best_customers", orgId: amnaRow.orgId, org_id: amnaRow.orgId });
+			expect(JSON.stringify(result)).not.toContain("Blue Harbor");
+		}
 	});
 
-	it("a page cursor taken from another user shows none of their notes", async () => {
-		await call(amna, "create_note", { title: "Amna's second", body: "x" });
-		const { nextCursor } = (await call(amna, "list_notes", { limit: 1 })).structuredContent ?? {};
-		expect(typeof nextCursor).toBe("string");
-		expect(JSON.stringify(await call(bilal, "list_notes", { cursor: nextCursor }))).not.toContain("Amna");
+	it("shows row counts for the caller's company only, and no spreadsheet to someone who has none", async () => {
+		const tables = (await call(bilal, "describe_schema")).structuredContent?.tables as { name: string; rows: number }[];
+		expect(tables.map((t) => t.rows)).toEqual([1, 1, 1, 1, 1]);
+		const compared = await call(bilal, "compare_designs");
+		expect(compared.isError).toBe(true);
+		expect(JSON.stringify(compared)).not.toContain("Blue Harbor");
 	});
 });
 

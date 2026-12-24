@@ -5,25 +5,19 @@ import { env } from "cloudflare:workers";
 import { createAuth } from "./auth.ts";
 import { callerFrom, resolveCaller, toAuthInfo } from "./caller.ts";
 import { registerMemberTools } from "./members.ts";
-import { noteStoreFor } from "./note-store.ts";
-import { registerNotesTools } from "./notes.ts";
 import { handlePage, PAGE_PATHS } from "./pages.ts";
-import { registerNotePrompts } from "./prompts.ts";
-import { registerNoteResources } from "./resources.ts";
+import { salesDbFor } from "./sales-db.ts";
+import { registerSalesTools } from "./sales-tools.ts";
 
 // The handler is created once, when the Worker starts. It holds no request data, so sharing it is safe.
-// For every request it calls this factory, which builds a brand-new McpServer. The notes themselves are
-// in Workers KV (env.NOTES), so any copy of the Worker can serve them (book lesson 17.4).
+// For every request it calls this factory, which builds a brand-new McpServer. The sales data
+// is in Neon, so any copy of the Worker can serve it (book lesson 17.4).
 const handler = createMcpHandler(({ authInfo }) => {
 	// Stops here if the request has no verified caller, even if a routing mistake let it through.
 	const caller = callerFrom(authInfo);
-	const notes = noteStoreFor(env.NOTES, caller);
 	const server = new McpServer({ name: "learn-mcp-step-05", version: "1.0.0" });
-	// Tools (the model decides), resources (the app or user attaches) and one prompt (the user picks).
-	registerNotesTools(server, notes);
-	registerNoteResources(server, notes);
+	registerSalesTools(server, salesDbFor(env.DATABASE_URL, caller));
 	registerMemberTools(server, env.AUTH_DB, caller);
-	registerNotePrompts(server);
 	return server;
 });
 

@@ -15,7 +15,9 @@
 		"db:migrate:prod": "node --env-file=.env.step-05 db/migrate.ts",
 		"db:reader:dev": "node --env-file=.env.dev db/reader.ts .dev.vars",
 		"db:reader:prod": "node --env-file=.env.step-05 db/reader.ts .env.step-05",
-		"db:anomalies": "node --env-file=.env.dev db/anomalies.ts"
+		"db:anomalies": "node --env-file=.env.dev db/anomalies.ts",
+		"db:seed:dev": "node --env-file=.env.dev db/seed-company.ts",
+		"db:seed:prod": "node --env-file=.env.step-05 db/seed-company.ts"
 	},
 	"devDependencies": {
 		"@cloudflare/vite-plugin": "^2.0.0",

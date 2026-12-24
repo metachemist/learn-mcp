@@ -94,7 +94,7 @@ async function consent(request: Request, auth: Auth, url: URL, form?: FormData):
 	// An app chooses its own name, so show the addresses too: those it can't fake.
 	return page(
 		"Allow access?",
-		`${errorBox(error)}<p>An app calling itself <strong>${escape(client.client_name ?? "unknown")}</strong> wants to use Account Notes as you.</p>
+		`${errorBox(error)}<p>An app calling itself <strong>${escape(client.client_name ?? "unknown")}</strong> wants to use Stockroom Sales as you.</p>
 <dl><dt>App address</dt><dd>${escape(hostOf(clientId))}</dd>
 <dt>Sends you back to</dt><dd>${escape(hostOf(query.get("redirect_uri") ?? ""))}</dd>
 <dt>Signed in as</dt><dd>${escape(session.user.email)}</dd>
@@ -167,7 +167,7 @@ function page(title: string, body: string, status = 200, cookies?: Headers): Res
 	);
 	return new Response(
 		`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escape(title)} · Account Notes</title><style>
+<title>${escape(title)} · Stockroom Sales</title><style>
 :root{color-scheme:light dark}body{font:16px/1.5 system-ui,sans-serif;max-width:24rem;margin:10vh auto;padding:0 1rem}
 label{display:block;margin:0 0 1rem}input:not([type=radio]){display:block;box-sizing:border-box;width:100%;padding:.6rem;font:inherit}
 button{padding:.6rem 1.2rem;font:inherit;cursor:pointer}dt{font-weight:600}dd{margin:0 0 .6rem;overflow-wrap:anywhere}.error{color:#c62828}

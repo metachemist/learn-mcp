@@ -11,11 +11,8 @@ export default defineConfig({
 		compatibilityDate: "2026-12-22",
 		entrypoint,
 		env: {
-			// Copied from step 04 and removed later in this step, when sales data on Neon replaces the notes.
-			// It has no namespace ID on purpose, so step 05 can never touch step 04's notes.
-			NOTES: bindings.kv(),
 			// Better Auth's database: users, sessions, companies and OAuth clients. Auth data only;
-			// business data goes to Neon from step 05. The ID is a resource ID, not a secret.
+			// business data is in Neon. The ID is a resource ID, not a secret.
 			AUTH_DB: bindings.d1({ id: "8f2ba079-cd43-47b7-8898-bf6cf6cfc9af", name: "learn-mcp-step-05-auth" }),
 			// Only the names are here. Values live in .dev.vars locally and as Worker secrets when deployed.
 			BETTER_AUTH_SECRET: bindings.secret(),

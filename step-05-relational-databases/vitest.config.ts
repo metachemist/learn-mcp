@@ -1,6 +1,6 @@
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vite-plus";
-import { READER_URL } from "./test/postgres.ts";
+import { OWNER_URL, READER_URL } from "./test/postgres.ts";
 
 const migrations = await readD1Migrations("./migrations");
 
@@ -20,5 +20,5 @@ export default defineConfig({
 	],
 	// The concurrency test fires 20 calls at once inside the Workers runtime. On a busy laptop that
 	// can pass vitest's default 5 seconds, so give tests more room instead of getting false failures.
-	test: { globalSetup: "./test/postgres.ts", testTimeout: 30_000, provide: { migrations } },
+	test: { globalSetup: "./test/postgres.ts", testTimeout: 30_000, provide: { migrations, ownerUrl: OWNER_URL } },
 });
